@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Накопления</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f4f6f9;
+      color: #1f2937;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 480px;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Красивый выбор даты с кастомным всплывающим календарём */
+    .date-picker-wrapper {
+      position: relative;
+      width: 100%;
+    }
+
+    .date-trigger {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%);
+      border: 1.5px solid #bfdbfe;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .date-trigger:hover {
+      border-color: #2563eb;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .date-trigger.open {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .date-trigger-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .date-icon-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #3b82f6);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+    }
+
+    .date-text-group {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      line-height: 1.2;
+    }
+
+    .date-sublabel {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #3b82f6;
+    }
+
+    .date-value-text {
+      font-size: 15px;
+      font-weight: 700;
+      color: #111827;
+    }
+
+    .date-chevron {
+      color: #2563eb;
+      transition: transform 0.2s ease;
+    }
+
+    .date-trigger.open .date-chevron {
+      transform: rotate(180deg);
+    }
+
+    /* Всплывающий календарь */
+    .calendar-popover {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 0;
+      right: 0;
+      background: #ffffff;
+      border: 1.5px solid #e5e7eb;
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.14);
+      z-index: 500;
+      display: none;
+      animation: calFadeIn 0.18s ease;
+    }
+
+    .calendar-popover.show {
+      display: block;
+    }
+
+    @keyframes calFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .cal-month-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #111827;
+      text-transform: capitalize;
+    }
+
+    .cal-nav-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      border: 1px solid #e5e7eb;
+      background: #f9fafb;
+      color: #374151;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .cal-nav-btn:hover {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: #9ca3af;
+      margin-bottom: 6px;
+    }
+
+    .cal-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+    }
+
+    .cal-day {
+      position: relative;
+      height: 36px;
+      border: none;
+      background: transparent;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #1f2937;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .cal-day:hover:not(.empty) {
+      background-color: #eff6ff;
+      color: #2563eb;
+    }
+
+    .cal-day.empty {
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .cal-day.today {
+      border: 1.5px solid #93c5fd;
+      color: #1d4ed8;
+      font-weight: 700;
+    }
+
+    .cal-day.selected {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+      font-weight: 700;
+      border-color: transparent;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
+    }
+
+    .cal-day.selected:hover {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #ffffff;
+    }
+
+    .cal-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background-color: #16a34a;
+      position: absolute;
+      bottom: 4px;
+    }
+
+    .cal-day.selected .cal-dot {
+      background-color: #ffffff;
+    }
+
+    .cal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #f1f5f9;
+    }
+
+    .cal-today-btn {
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #2563eb;
+      background: #eff6ff;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .cal-today-btn:hover {
+      background: #dbeafe;
+    }
+
+    .cal-hint {
+      font-size: 11px;
+      color: #6b7280;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .cal-hint-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background-color: #16a34a;
+      display: inline-block;
+    }
+
+    /* Поле ввода суммы */
+    .input-group input {
+      width: 100%;
+      padding: 14px 18px;
+      font-size: 16px;
+      border: 1.5px solid #e5e7eb;
+      border-radius: 14px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      background-color: #f9fafb;
+    }
+
+    .input-group input:focus {
+      border-color: #2563eb;
+      background-color: #ffffff;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    /* Кнопки выбора типа */
+    .type-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .type-btn {
+      padding: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      border-radius: 14px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      opacity: 0.65;
+      filter: saturate(0.75);
+    }
+
+    .type-btn.kaspi {
+      background-color: #ef4444;
+      color: #ffffff;
+    }
+
+    .type-btn.cash {
+      background-color: #16a34a;
+      color: #ffffff;
+    }
+
+    .type-btn.active {
+      opacity: 1;
+      filter: saturate(1.35) brightness(1.06);
+      transform: translateY(-1px);
+      border-color: #111827;
+    }
+
+    .type-btn.kaspi.active {
+      background-color: #dc2626;
+      box-shadow: 0 6px 16px rgba(220, 38, 38, 0.35);
+    }
+
+    .type-btn.cash.active {
+      background-color: #15803d;
+      box-shadow: 0 6px 16px rgba(21, 128, 61, 0.35);
+    }
+
+    .type-btn:hover {
+      opacity: 0.92;
+    }
+
+    /* Кнопка добавить */
+    .add-btn-wrapper {
+      display: flex;
+      justify-content: center;
+    }
+
+    .add-btn {
+      width: 60%;
+      padding: 12px 20px;
+      font-size: 16px;
+      font-weight: 600;
+      background-color: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: background-color 0.2s, transform 0.1s;
+    }
+
+    .add-btn:hover {
+      background-color: #1d4ed8;
+    }
+
+    .add-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Колонки с суммами */
+    .columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-top: 4px;
+    }
+
+    .column-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #4b5563;
+      margin-bottom: 8px;
+      padding-left: 4px;
+    }
+
+    .list-box {
+      border: 1.5px solid #e5e7eb;
+      border-radius: 16px;
+      padding: 8px;
+      background-color: #f9fafb;
+      height: 264px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .list-box::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    .list-box::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .list-box::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 10px;
+    }
+
+    .amount-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      background: #ffffff;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 500;
+      border: 1px solid #f1f5f9;
+      flex-shrink: 0;
+    }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #9ca3af;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 5px;
+      border-radius: 6px;
+      transition: color 0.2s, background-color 0.2s;
+    }
+
+    .delete-btn:hover {
+      color: #ef4444;
+      background-color: #fee2e2;
+    }
+
+    .empty-text {
+      font-size: 13px;
+      color: #9ca3af;
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    /* Итоговая сумма */
+    .total-box {
+      border: 1.5px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-size: 20px;
+      font-weight: 700;
+      text-align: left;
+      background-color: #f9fafb;
+      color: #111827;
+    }
+
+    .sync-status {
+      font-size: 12px;
+      text-align: center;
+      color: #6b7280;
+      min-height: 16px;
+    }
+
+    /* Модальное окно подтверждения удаления */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(17, 24, 39, 0.45);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      z-index: 1000;
+    }
+
+    .modal-overlay.show {
+      display: flex;
+    }
+
+    .modal {
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 22px;
+      width: 100%;
+      max-width: 340px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+      text-align: center;
+    }
+
+    .modal p {
+      font-size: 16px;
+      color: #1f2937;
+      margin-bottom: 20px;
+      line-height: 1.4;
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .modal-btn {
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .modal-btn:hover {
+      opacity: 0.9;
+    }
+
+    .modal-btn.cancel {
+      background-color: #e5e7eb;
+      color: #374151;
+    }
+
+    .modal-btn.confirm {
+      background-color: #ef4444;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Стильный выбор даты -->
+    <div class="date-picker-wrapper" id="datePickerWrapper">
+      <button type="button" class="date-trigger" id="dateTrigger" aria-haspopup="dialog" aria-expanded="false">
+        <div class="date-trigger-left">
+          <div class="date-icon-badge" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+          </div>
+          <div class="date-text-group">
+            <span class="date-sublabel">Дата записи</span>
+            <span class="date-value-text" id="dateDisplayText">Сегодня</span>
+          </div>
+        </div>
+        <svg class="date-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </button>
+
+      <div class="calendar-popover" id="calendarPopover" role="dialog" aria-label="Календарь">
+        <div class="cal-header">
+          <button type="button" class="cal-nav-btn" id="calPrevBtn" aria-label="Предыдущий месяц">‹</button>
+          <div class="cal-month-title" id="calMonthTitle"></div>
+          <button type="button" class="cal-nav-btn" id="calNextBtn" aria-label="Следующий месяц">›</button>
+        </div>
+        <div class="cal-weekdays">
+          <div>Пн</div>
+          <div>Вт</div>
+          <div>Ср</div>
+          <div>Чт</div>
+          <div>Пт</div>
+          <div>Сб</div>
+          <div>Вс</div>
+        </div>
+        <div class="cal-days" id="calDaysGrid"></div>
+        <div class="cal-footer">
+          <button type="button" class="cal-today-btn" id="calTodayBtn">Сегодня</button>
+          <div class="cal-hint"><span class="cal-hint-dot"></span> есть записи</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <input type="number" id="amountInput" placeholder="напишите сумму" min="1" step="any">
+    </div>
+
+    <div class="type-buttons">
+      <button type="button" class="type-btn kaspi active" id="btnKaspi">kaspi</button>
+      <button type="button" class="type-btn cash" id="btnCash">наличными</button>
+    </div>
+
+    <div class="add-btn-wrapper">
+      <button type="button" class="add-btn" id="btnAdd">добавить</button>
+    </div>
+
+    <div class="columns">
+      <div>
+        <div class="column-title">kaspi</div>
+        <div class="list-box" id="kaspiList"></div>
+      </div>
+      <div>
+        <div class="column-title">наличными</div>
+        <div class="list-box" id="cashList"></div>
+      </div>
+    </div>
+
+    <div class="total-box" id="totalBox">0 ₸</div>
+    <div class="sync-status" id="syncStatus"></div>
+  </div>
+
+  <!-- Модальное окно подтверждения удаления -->
+  <div class="modal-overlay" id="confirmModal">
+    <div class="modal">
+      <p id="confirmText">Точно удалить сумму?</p>
+      <div class="modal-actions">
+        <button type="button" class="modal-btn cancel" id="cancelDeleteBtn">Отмена</button>
+        <button type="button" class="modal-btn confirm" id="confirmDeleteBtn">Да, удалить</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ВСТАВЬТЕ СЮДА ВАШУ ССЫЛКУ ВЕБ-ПРИЛОЖЕНИЯ ИЗ GOOGLE APPS SCRIPT
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxUsSuc-UCGcbLY-eW5nY0eoRPG_xdrVtyJZID3pSOjivruZhEoMhjYETptOC2OPMxK/exec';
+
+    const STORAGE_KEY = 'savings_tracker_data_by_date_v1';
+    const LEGACY_STORAGE_KEY = 'savings_tracker_data_v1';
+
+    function toISODate(year, monthIndex, day) {
+      const m = String(monthIndex + 1).padStart(2, '0');
+      const d = String(day).padStart(2, '0');
+      return `${year}-${m}-${d}`;
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      return toISODate(now.getFullYear(), now.getMonth(), now.getDate());
+    }
+
+    function parseISO(iso) {
+      const [y, m, d] = iso.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatDisplayDate(iso) {
+      const todayIso = getTodayISO();
+      const dateObj = parseISO(iso);
+      const formatted = dateObj.toLocaleDateString('ru-RU', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+      return iso === todayIso ? `Сегодня, ${formatted}` : formatted;
+    }
+
+    function loadAllData() {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (saved && typeof saved === 'object') {
+        return saved;
+      }
+      const legacy = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY));
+      if (legacy && (Array.isArray(legacy.kaspi) || Array.isArray(legacy.cash))) {
+        const migrated = {
+          [getTodayISO()]: {
+            kaspi: Array.isArray(legacy.kaspi) ? legacy.kaspi : [],
+            cash: Array.isArray(legacy.cash) ? legacy.cash : []
+          }
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+        return migrated;
+      }
+      return {};
+    }
+
+    let selectedType = 'kaspi';
+    let selectedDate = getTodayISO();
+    const initialDateObj = parseISO(selectedDate);
+    let viewYear = initialDateObj.getFullYear();
+    let viewMonth = initialDateObj.getMonth();
+    let allData = loadAllData();
+    let pendingDelete = null;
+
+    const datePickerWrapper = document.getElementById('datePickerWrapper');
+    const dateTrigger = document.getElementById('dateTrigger');
+    const dateDisplayText = document.getElementById('dateDisplayText');
+    const calendarPopover = document.getElementById('calendarPopover');
+    const calPrevBtn = document.getElementById('calPrevBtn');
+    const calNextBtn = document.getElementById('calNextBtn');
+    const calMonthTitle = document.getElementById('calMonthTitle');
+    const calDaysGrid = document.getElementById('calDaysGrid');
+    const calTodayBtn = document.getElementById('calTodayBtn');
+
+    const amountInput = document.getElementById('amountInput');
+    const btnKaspi = document.getElementById('btnKaspi');
+    const btnCash = document.getElementById('btnCash');
+    const btnAdd = document.getElementById('btnAdd');
+    const kaspiList = document.getElementById('kaspiList');
+    const cashList = document.getElementById('cashList');
+    const totalBox = document.getElementById('totalBox');
+    const syncStatus = document.getElementById('syncStatus');
+
+    const confirmModal = document.getElementById('confirmModal');
+    const confirmText = document.getElementById('confirmText');
+    const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
+    const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+
+    function getDateBucket(dateKey) {
+      if (!allData[dateKey]) {
+        allData[dateKey] = { kaspi: [], cash: [] };
+      }
+      return allData[dateKey];
+    }
+
+    function hasEntriesOnDate(dateKey) {
+      const b = allData[dateKey];
+      return b && ((b.kaspi && b.kaspi.length > 0) || (b.cash && b.cash.length > 0));
+    }
+
+    function formatNumber(num) {
+      return Number(num).toLocaleString('ru-RU');
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(allData));
+    }
+
+    function openCalendar() {
+      const obj = parseISO(selectedDate);
+      viewYear = obj.getFullYear();
+      viewMonth = obj.getMonth();
+      renderCalendar();
+      calendarPopover.classList.add('show');
+      dateTrigger.classList.add('open');
+      dateTrigger.setAttribute('aria-expanded', 'true');
+    }
+
+    function closeCalendar() {
+      calendarPopover.classList.remove('show');
+      dateTrigger.classList.remove('open');
+      dateTrigger.setAttribute('aria-expanded', 'false');
+    }
+
+    function renderCalendar() {
+      const monthDate = new Date(viewYear, viewMonth, 1);
+      calMonthTitle.textContent = monthDate.toLocaleDateString('ru-RU', {
+        month: 'long',
+        year: 'numeric'
+      });
+
+      calDaysGrid.innerHTML = '';
+
+      const firstDayWeek = (monthDate.getDay() + 6) % 7;
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const todayIso = getTodayISO();
+
+      for (let i = 0; i < firstDayWeek; i++) {
+        const empty = document.createElement('button');
+        empty.type = 'button';
+        empty.className = 'cal-day empty';
+        empty.disabled = true;
+        calDaysGrid.appendChild(empty);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const iso = toISODate(viewYear, viewMonth, day);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cal-day';
+        btn.textContent = day;
+
+        if (iso === todayIso) {
+          btn.classList.add('today');
+        }
+        if (iso === selectedDate) {
+          btn.classList.add('selected');
+        }
+
+        if (hasEntriesOnDate(iso)) {
+          const dot = document.createElement('span');
+          dot.className = 'cal-dot';
+          btn.appendChild(dot);
+        }
+
+        btn.addEventListener('click', () => {
+          selectedDate = iso;
+          render();
+          closeCalendar();
+        });
+
+        calDaysGrid.appendChild(btn);
+      }
+    }
+
+    function sendToGoogleSheet(action, type, amount, entryDate) {
+      if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.includes('ВСТАВЬТЕ_СЮДА')) {
+        syncStatus.textContent = 'Google Таблица не подключена (вставьте URL в код)';
+        return;
+      }
+
+      const categoryLabel = type === 'kaspi' ? 'kaspi' : 'наличными';
+      const payload = {
+        action: action,
+        category: categoryLabel,
+        amount: amount,
+        entryDate: entryDate,
+        date: `${entryDate} ${new Date().toLocaleTimeString('ru-RU')}`
+      };
+
+      syncStatus.textContent = 'Отправка в таблицу...';
+
+      fetch(GOOGLE_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      })
+      .then(() => {
+        syncStatus.textContent = 'Сохранено в Google Таблице';
+        setTimeout(() => { syncStatus.textContent = ''; }, 2500);
+      })
+      .catch(() => {
+        syncStatus.textContent = 'Ошибка отправки в таблицу';
+      });
+    }
+
+    function openDeleteModal(type, index) {
+      const bucket = getDateBucket(selectedDate);
+      pendingDelete = { type, index, date: selectedDate };
+      const value = bucket[type][index];
+      confirmText.textContent = `Точно удалить сумму ${formatNumber(value)} ₸?`;
+      confirmModal.classList.add('show');
+    }
+
+    function closeDeleteModal() {
+      pendingDelete = null;
+      confirmModal.classList.remove('show');
+    }
+
+    function renderList(container, items, type) {
+      container.innerHTML = '';
+      if (items.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-text';
+        empty.textContent = 'Пусто';
+        container.appendChild(empty);
+        return;
+      }
+
+      items.forEach((value, index) => {
+        const item = document.createElement('div');
+        item.className = 'amount-item';
+
+        const span = document.createElement('span');
+        span.textContent = formatNumber(value);
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'delete-btn';
+        delBtn.type = 'button';
+        delBtn.textContent = '×';
+        delBtn.title = 'Удалить';
+        delBtn.addEventListener('click', () => openDeleteModal(type, index));
+
+        item.appendChild(span);
+        item.appendChild(delBtn);
+        container.appendChild(item);
+      });
+    }
+
+    function render() {
+      dateDisplayText.textContent = formatDisplayDate(selectedDate);
+
+      const bucket = getDateBucket(selectedDate);
+      renderList(kaspiList, bucket.kaspi, 'kaspi');
+      renderList(cashList, bucket.cash, 'cash');
+
+      const kaspiSum = bucket.kaspi.reduce((acc, v) => acc + Number(v), 0);
+      const cashSum = bucket.cash.reduce((acc, v) => acc + Number(v), 0);
+      const total = kaspiSum + cashSum;
+
+      totalBox.textContent = `${formatNumber(total)} ₸`;
+    }
+
+    function addAmount() {
+      const value = parseFloat(amountInput.value);
+      if (isNaN(value) || value <= 0) {
+        amountInput.focus();
+        return;
+      }
+
+      const bucket = getDateBucket(selectedDate);
+      bucket[selectedType].push(value);
+      saveData();
+      render();
+      if (calendarPopover.classList.contains('show')) {
+        renderCalendar();
+      }
+      sendToGoogleSheet('add', selectedType, value, selectedDate);
+      amountInput.value = '';
+      amountInput.focus();
+    }
+
+    dateTrigger.addEventListener('click', () => {
+      if (calendarPopover.classList.contains('show')) {
+        closeCalendar();
+      } else {
+        openCalendar();
+      }
+    });
+
+    calPrevBtn.addEventListener('click', () => {
+      viewMonth--;
+      if (viewMonth < 0) {
+        viewMonth = 11;
+        viewYear--;
+      }
+      renderCalendar();
+    });
+
+    calNextBtn.addEventListener('click', () => {
+      viewMonth++;
+      if (viewMonth > 11) {
+        viewMonth = 0;
+        viewYear++;
+      }
+      renderCalendar();
+    });
+
+    calTodayBtn.addEventListener('click', () => {
+      selectedDate = getTodayISO();
+      render();
+      closeCalendar();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!datePickerWrapper.contains(e.target)) {
+        closeCalendar();
+      }
+    });
+
+    btnKaspi.addEventListener('click', () => {
+      selectedType = 'kaspi';
+      btnKaspi.classList.add('active');
+      btnCash.classList.remove('active');
+    });
+
+    btnCash.addEventListener('click', () => {
+      selectedType = 'cash';
+      btnCash.classList.add('active');
+      btnKaspi.classList.remove('active');
+    });
+
+    btnAdd.addEventListener('click', addAmount);
+
+    amountInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        addAmount();
+      }
+    });
+
+    cancelDeleteBtn.addEventListener('click', closeDeleteModal);
+
+    confirmDeleteBtn.addEventListener('click', () => {
+      if (pendingDelete) {
+        const bucket = getDateBucket(pendingDelete.date);
+        const deletedValue = bucket[pendingDelete.type][pendingDelete.index];
+        const deletedType = pendingDelete.type;
+        bucket[pendingDelete.type].splice(pendingDelete.index, 1);
+        saveData();
+        render();
+        if (calendarPopover.classList.contains('show')) {
+          renderCalendar();
+        }
+        sendToGoogleSheet('delete', deletedType, deletedValue, pendingDelete.date);
+      }
+      closeDeleteModal();
+    });
+
+    confirmModal.addEventListener('click', (e) => {
+      if (e.target === confirmModal) {
+        closeDeleteModal();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (confirmModal.classList.contains('show')) {
+          closeDeleteModal();
+        } else if (calendarPopover.classList.contains('show')) {
+          closeCalendar();
+        }
+      }
+    });
+
+    render();
+  </script>
+</body>
+</html>
+```[cite: 6]
