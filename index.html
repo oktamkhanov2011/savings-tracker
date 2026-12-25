@@ -961,6 +961,32 @@
       });
     }
 
+    function loadFromGoogleSheet() {
+      if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.includes('ВСТАВЬТЕ_СЮДА')) {
+        return;
+      }
+
+      syncStatus.textContent = 'Загрузка данных из таблицы...';
+
+      fetch(GOOGLE_SCRIPT_URL)
+        .then((response) => response.json())
+        .then((sheetData) => {
+          if (sheetData && typeof sheetData === 'object') {
+            allData = sheetData;
+            saveData();
+            render();
+            if (calendarPopover.classList.contains('show')) {
+              renderCalendar();
+            }
+            syncStatus.textContent = 'Данные загружены из Google Таблицы';
+            setTimeout(() => { syncStatus.textContent = ''; }, 2500);
+          }
+        })
+        .catch(() => {
+          syncStatus.textContent = 'Не удалось загрузить из таблицы (показан кэш)';
+        });
+    }
+
     function openDeleteModal(type, index) {
       const bucket = getDateBucket(selectedDate);
       pendingDelete = { type, index, date: selectedDate };
@@ -1131,6 +1157,7 @@
 
     initSheetLink();
     render();
+    loadFromGoogleSheet();
   </script>
 </body>
 </html>
